@@ -155,13 +155,31 @@ function etiquetaHtml(item) {
   `;
 }
 
+function ajustarEscalaPrevia() {
+  const wrap = $("previa-wrap");
+  const caixa = wrap.querySelector(".previa-escala");
+  const etiqueta = wrap.querySelector(".etiqueta");
+  if (!caixa || !etiqueta) return;
+  etiqueta.style.transform = "none";
+  const largura = etiqueta.offsetWidth;
+  const altura = etiqueta.offsetHeight;
+  if (!largura || !altura) return;
+  const maxLargura = Math.max(160, wrap.clientWidth - 40);
+  const maxAltura = Math.max(220, wrap.clientHeight - 40);
+  const escala = Math.min(maxLargura / largura, maxAltura / altura);
+  etiqueta.style.transform = `scale(${escala})`;
+  caixa.style.width = `${Math.round(largura * escala)}px`;
+  caixa.style.height = `${Math.round(altura * escala)}px`;
+}
+
 function atualizarPrevia() {
   const item = dados();
-  $("previa-wrap").innerHTML = etiquetaHtml(item);
+  $("previa-wrap").innerHTML = `<div class="previa-escala">${etiquetaHtml(item)}</div>`;
   const etiqueta = $("previa-wrap").querySelector(".etiqueta");
   if (etiqueta) etiqueta.id = "previa";
   $("previa-titulo").textContent =
     `Prévia · ${item.larguraMm} × ${item.alturaMm} mm · ${item.direcao === "vertical" ? "Vertical" : "Horizontal"}`;
+  ajustarEscalaPrevia();
 }
 
 function definirModo(novoModo) {
@@ -541,6 +559,7 @@ $("nome").addEventListener("keydown", (event) => {
   event.preventDefault();
   escolherProduto(produto);
 });
+window.addEventListener("resize", ajustarEscalaPrevia);
 
 carregarPreferencias();
 acordarSistema().then(async (ok) => {
