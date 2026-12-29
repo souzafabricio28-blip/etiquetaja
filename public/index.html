@@ -25,7 +25,12 @@
       <p>Busque a tinta ou monte uma etiqueta avulsa, confira e imprima.</p>
     </header>
 
-    <section class="grade">
+    <div class="abas">
+      <button type="button" id="aba-etiquetas" class="modo ativo">Etiquetas</button>
+      <button type="button" id="aba-historico" class="modo">Últimas impressões</button>
+    </div>
+
+    <section id="painel-etiquetas" class="grade">
       <form id="form" class="caixa">
         <div class="modos">
           <button type="button" id="modo-catalogo" class="modo ativo">Catálogo</button>
@@ -95,9 +100,14 @@
         <div id="previa-wrap" class="previa-wrap">
           <div id="previa" class="etiqueta"></div>
         </div>
-        <p class="previa-titulo">Últimas impressões</p>
-        <div id="historico" class="historico"></div>
+        <p class="dica">Arraste o QR code com o mouse para colocá-lo onde quiser na etiqueta.</p>
       </div>
+    </section>
+
+    <section id="painel-historico" class="caixa hidden">
+      <p class="previa-titulo">Últimas impressões</p>
+      <p class="dica">Toque em uma etiqueta para reimprimir.</p>
+      <div id="historico" class="historico"></div>
     </section>
   </main>
 

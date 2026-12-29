@@ -17,7 +17,7 @@ Abra o endereço `onrender.com` do serviço, entre com a senha, busque a tinta e
 
 No plano gratuito, a primeira abertura depois de um tempo parado pode levar cerca de um minuto. A tela avisa quando o servidor está acordando.
 
-A etiqueta sai com o nome, o código de barras e um QR code com os telefones `+55 11 97997-4715` e `+55 11 98741-6900`.
+A etiqueta sai com o nome, o código de barras e um QR code com os telefones `+55 11 97997-4715` e `+55 11 98741-6900`. Na prévia, arraste o QR code com o mouse para escolher a posição na etiqueta.
 
 Na janela de impressão, escolha a Zebra ZD220 ou a Elgin L42 e use tamanho real.
 
@@ -29,7 +29,7 @@ Também dá para fazer etiqueta avulsa: escolha **Avulsa**, digite o nome, o có
 
 Ao digitar, as letras ficam sempre maiúsculas.
 
-O sistema lembra a última impressora, o tamanho, a direção e a quantidade. As últimas impressões ficam no histórico para reimprimir.
+O sistema lembra a última impressora, o tamanho, a direção e a quantidade. As últimas impressões ficam na aba **Últimas impressões** para reimprimir.
 
 No catálogo, o leitor de código de barras preenche a tinta ao bipar o EAN ou o código.
 

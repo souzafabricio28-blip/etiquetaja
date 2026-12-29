@@ -23,7 +23,13 @@ body {
 }
 
 header h1 { margin: 0; font-size: 2rem; }
-header p { margin: 6px 0 20px; color: var(--suave); }
+header p { margin: 6px 0 16px; color: var(--suave); }
+.abas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 16px;
+}
 
 .grade {
   display: grid;
@@ -119,6 +125,7 @@ button.secundario {
 }
 
 .etiqueta {
+  position: relative;
   background: #fff;
   color: #000;
   border: 1px solid #222;
@@ -151,18 +158,23 @@ button.secundario {
   flex-direction: column;
   align-items: center;
 }
-.etiqueta.vertical.estreita .barras,
-.etiqueta.vertical.estreita .qr {
+.etiqueta.vertical.estreita .barras {
   width: 100%;
 }
-.etiqueta.vertical.estreita .qr {
-  flex-basis: auto;
-}
-.etiqueta .barras { flex: 1; min-width: 0; }
+.etiqueta .barras { width: 100%; min-width: 0; }
 .etiqueta .qr {
+  position: absolute;
   width: var(--qr, 14mm);
   height: var(--qr, 14mm);
-  flex: 0 0 var(--qr, 14mm);
+  z-index: 2;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.previa-wrap .qr:hover,
+.etiqueta .qr.arrastando {
+  outline: 1px dashed #e07a3d;
+  cursor: grabbing;
 }
 .etiqueta .qr svg,
 .etiqueta .qr img {

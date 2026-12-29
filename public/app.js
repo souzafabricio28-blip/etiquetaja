@@ -3,6 +3,7 @@ const $ = (id) => document.getElementById(id);
 let produtos = [];
 let modo = "catalogo";
 let token = sessionStorage.getItem("etiquetaja-token") || "";
+let qrPos = null;
 let contato = {
   telefone1: "+5511979974715",
   telefone2: "+5511987416900",
@@ -128,12 +129,35 @@ function textoQr() {
   ].join("\n");
 }
 
-function qrCodeHtml() {
+function posicaoQrPadrao(item) {
+  const medidas = medidasEtiqueta(item);
+  return {
+    x: ((item.larguraMm - 2 - medidas.qr) / item.larguraMm) * 100,
+    y: ((item.alturaMm - 2 - medidas.qr) / item.alturaMm) * 100,
+  };
+}
+
+function limitarPosicaoQr(item, pos) {
+  const medidas = medidasEtiqueta(item);
+  const maxX = Math.max(0, ((item.larguraMm - medidas.qr) / item.larguraMm) * 100);
+  const maxY = Math.max(0, ((item.alturaMm - medidas.qr) / item.alturaMm) * 100);
+  return {
+    x: Math.min(maxX, Math.max(0, Number(pos.x) || 0)),
+    y: Math.min(maxY, Math.max(0, Number(pos.y) || 0)),
+  };
+}
+
+function posicaoQrAtual(item) {
+  return limitarPosicaoQr(item, qrPos || posicaoQrPadrao(item));
+}
+
+function qrCodeHtml(item) {
   try {
     const qr = qrcode(0, "M");
     qr.addData(textoQr());
     qr.make();
-    return `<div class="qr">${qr.createSvgTag({ cellSize: 2, margin: 1, scalable: true })}</div>`;
+    const pos = posicaoQrAtual(item);
+    return `<div class="qr" style="left:${pos.x}%;top:${pos.y}%">${qr.createSvgTag({ cellSize: 2, margin: 1, scalable: true })}</div>`;
   } catch (_erro) {
     return "";
   }
@@ -149,10 +173,55 @@ function etiquetaHtml(item) {
       ${item.extra ? `<div class="extra">${escapar(item.extra)}</div>` : ""}
       <div class="rodape">
         <div class="barras">${codigoBarras(item.codigo, medidas)}</div>
-        ${qrCodeHtml()}
       </div>
+      ${qrCodeHtml(item)}
     </div>
   `;
+}
+
+function aplicarPosicaoQr(etiqueta, pos) {
+  const qr = etiqueta && etiqueta.querySelector(".qr");
+  if (!qr) return;
+  qr.style.left = `${pos.x}%`;
+  qr.style.top = `${pos.y}%`;
+}
+
+function ativarArrasteQr() {
+  const etiqueta = $("previa");
+  const qr = etiqueta && etiqueta.querySelector(".qr");
+  if (!etiqueta || !qr) return;
+
+  qr.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    qr.classList.add("arrastando");
+    qr.setPointerCapture(event.pointerId);
+
+    const mover = (ev) => {
+      const item = dados();
+      const rect = etiqueta.getBoundingClientRect();
+      const escalaX = rect.width / etiqueta.offsetWidth;
+      const escalaY = rect.height / etiqueta.offsetHeight;
+      const leftPx = (ev.clientX - rect.left) / escalaX - qr.offsetWidth / 2;
+      const topPx = (ev.clientY - rect.top) / escalaY - qr.offsetHeight / 2;
+      qrPos = limitarPosicaoQr(item, {
+        x: (leftPx / etiqueta.offsetWidth) * 100,
+        y: (topPx / etiqueta.offsetHeight) * 100,
+      });
+      aplicarPosicaoQr(etiqueta, qrPos);
+    };
+
+    const soltar = () => {
+      qr.classList.remove("arrastando");
+      qr.removeEventListener("pointermove", mover);
+      qr.removeEventListener("pointerup", soltar);
+      qr.removeEventListener("pointercancel", soltar);
+      salvarPreferencias();
+    };
+
+    qr.addEventListener("pointermove", mover);
+    qr.addEventListener("pointerup", soltar);
+    qr.addEventListener("pointercancel", soltar);
+  });
 }
 
 function ajustarEscalaPrevia() {
@@ -180,6 +249,21 @@ function atualizarPrevia() {
   $("previa-titulo").textContent =
     `Prévia · ${item.larguraMm} × ${item.alturaMm} mm · ${item.direcao === "vertical" ? "Vertical" : "Horizontal"}`;
   ajustarEscalaPrevia();
+  ativarArrasteQr();
+}
+
+function abrirAba(nomeAba) {
+  const historico = nomeAba === "historico";
+  $("aba-etiquetas").classList.toggle("ativo", !historico);
+  $("aba-historico").classList.toggle("ativo", historico);
+  $("painel-etiquetas").classList.toggle("hidden", historico);
+  $("painel-historico").classList.toggle("hidden", !historico);
+  if (historico) {
+    carregarHistorico();
+  } else {
+    ajustarEscalaPrevia();
+    $("nome").focus();
+  }
 }
 
 function definirModo(novoModo) {
@@ -218,6 +302,7 @@ function salvarPreferencias() {
       direcao: $("direcao").value,
       qtd: $("qtd").value,
       modo,
+      qrPos,
     })
   );
 }
@@ -230,6 +315,9 @@ function carregarPreferencias() {
     if (prefs.direcao) $("direcao").value = prefs.direcao;
     if (prefs.qtd) $("qtd").value = prefs.qtd;
     if (prefs.modo) modo = prefs.modo;
+    if (prefs.qrPos && Number.isFinite(prefs.qrPos.x) && Number.isFinite(prefs.qrPos.y)) {
+      qrPos = { x: prefs.qrPos.x, y: prefs.qrPos.y };
+    }
   } catch (_erro) {
     // Mantém o padrão se a preferência estiver inválida.
   }
@@ -394,6 +482,7 @@ function tamanhoDeMedidas(largura, altura) {
 }
 
 function reimprimir(item) {
+  abrirAba("etiquetas");
   $("nome").value = maiuscula(item.nome || "");
   $("codigo").value = maiuscula(item.codigo || "");
   $("extra").value = maiuscula(item.extra || "");
@@ -470,6 +559,7 @@ async function entrar(evento) {
     token = dadosLogin.token;
     sessionStorage.setItem("etiquetaja-token", token);
     mostrarApp();
+    abrirAba("etiquetas");
     carregarPreferencias();
     atualizarRotulosTamanho();
     atualizarDicaImpressora();
@@ -529,6 +619,8 @@ $("tamanho").addEventListener("change", () => {
 });
 $("modo-catalogo").addEventListener("click", () => definirModo("catalogo"));
 $("modo-avulsa").addEventListener("click", () => definirModo("avulsa"));
+$("aba-etiquetas").addEventListener("click", () => abrirAba("etiquetas"));
+$("aba-historico").addEventListener("click", () => abrirAba("historico"));
 $("form").addEventListener("submit", (event) => {
   event.preventDefault();
   imprimir();
@@ -570,6 +662,7 @@ acordarSistema().then(async (ok) => {
   }
   try {
     mostrarApp();
+    abrirAba("etiquetas");
     atualizarRotulosTamanho();
     atualizarDicaImpressora();
     await carregarProdutos();
