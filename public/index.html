@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EtiquetaJá</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#9a3412" />
+</head>
+<body>
+  <div id="login" class="login hidden">
+    <form id="login-form" class="login-card">
+      <p class="brand-kicker">Impressão de etiquetas</p>
+      <h1>EtiquetaJá</h1>
+      <p class="muted">Digite o código de acesso para abrir o sistema neste computador.</p>
+      <label>
+        Código
+        <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" required />
+      </label>
+      <button type="submit">Entrar</button>
+      <p id="login-error" class="error"></p>
+    </form>
+  </div>
+
+  <div id="app" class="app hidden">
+    <header class="topbar">
+      <div>
+        <p class="brand-kicker">Sistema de etiquetas</p>
+        <strong>EtiquetaJá</strong>
+      </div>
+      <div class="topbar-actions">
+        <span id="sync-status" class="pill">Carregando...</span>
+        <button type="button" class="ghost" id="btn-logout">Sair</button>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <button type="button" data-view="etiquetas" class="active">Etiquetas</button>
+      <button type="button" data-view="produtos">Produtos</button>
+      <button type="button" data-view="config">Configuração</button>
+    </nav>
+
+    <main>
+      <section id="view-etiquetas" class="view">
+        <div class="section-head">
+          <div>
+            <h2>Suas etiquetas</h2>
+            <p class="muted">Crie, visualize e imprima. Os dados ficam salvos para os outros computadores.</p>
+          </div>
+          <button type="button" id="btn-nova">Nova etiqueta</button>
+        </div>
+        <div id="lista-etiquetas" class="cards"></div>
+      </section>
+
+      <section id="view-editor" class="view hidden">
+        <div class="section-head">
+          <div>
+            <h2 id="editor-title">Nova etiqueta</h2>
+            <p class="muted">Escolha o modelo, preencha os campos e confira a prévia.</p>
+          </div>
+          <button type="button" class="ghost" id="btn-voltar">Voltar</button>
+        </div>
+
+        <div class="editor-grid">
+          <form id="editor-form" class="panel">
+            <label>Nome da etiqueta
+              <input id="label-nome" required placeholder="Ex.: Tinta acrílica branca" />
+            </label>
+
+            <label>Produto salvo
+              <select id="label-produto">
+                <option value="">Digitar na hora</option>
+              </select>
+            </label>
+
+            <div class="row">
+              <label>Largura (mm)
+                <input id="label-largura" type="number" min="15" max="200" step="1" />
+              </label>
+              <label>Altura (mm)
+                <input id="label-altura" type="number" min="10" max="200" step="1" />
+              </label>
+            </div>
+
+            <fieldset>
+              <legend>Modelo</legend>
+              <div class="presets">
+                <label><input type="radio" name="preset" value="produto" checked /> Produto</label>
+                <label><input type="radio" name="preset" value="preco" /> Preço</label>
+                <label><input type="radio" name="preset" value="qr" /> QR Code</label>
+                <label><input type="radio" name="preset" value="completa" /> Completa</label>
+              </div>
+            </fieldset>
+
+            <label>Nome do produto
+              <input id="campo-nome" placeholder="Nome que sai na etiqueta" />
+            </label>
+            <label>Código
+              <input id="campo-codigo" placeholder="Código interno ou SKU" />
+            </label>
+            <label>Código de barras / EAN
+              <input id="campo-ean" placeholder="7890000000000" />
+            </label>
+            <label>Preço
+              <input id="campo-preco" placeholder="19,90" />
+            </label>
+            <label>Texto extra
+              <input id="campo-extra" placeholder="Lote, validade, cor..." />
+            </label>
+
+            <div class="row">
+              <label>Quantidade
+                <input id="campo-qtd" type="number" min="1" max="500" value="1" />
+              </label>
+            </div>
+
+            <div class="actions">
+              <button type="submit">Salvar</button>
+              <button type="button" id="btn-imprimir">Imprimir</button>
+              <button type="button" class="danger ghost" id="btn-excluir">Excluir</button>
+            </div>
+            <p class="hint">Na impressão, escolha a impressora deste computador, tamanho real e margens zeradas.</p>
+          </form>
+
+          <div class="panel preview-panel">
+            <p class="preview-label">Prévia</p>
+            <div id="preview-wrap" class="preview-wrap">
+              <div id="preview" class="label-sheet"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-produtos" class="view hidden">
+        <div class="section-head">
+          <div>
+            <h2>Produtos</h2>
+            <p class="muted">Cadastre uma vez e use em qualquer etiqueta.</p>
+          </div>
+        </div>
+        <form id="produto-form" class="panel inline-form">
+          <input id="prod-nome" placeholder="Nome" required />
+          <input id="prod-codigo" placeholder="Código" />
+          <input id="prod-ean" placeholder="EAN / barras" />
+          <input id="prod-preco" placeholder="Preço" />
+          <button type="submit">Adicionar</button>
+        </form>
+        <div class="panel">
+          <label>Importar CSV
+            <input id="csv-file" type="file" accept=".csv,text/csv" />
+          </label>
+          <p class="hint">Colunas: nome, codigo, ean, preco</p>
+        </div>
+        <div id="lista-produtos" class="table-wrap"></div>
+      </section>
+
+      <section id="view-config" class="view hidden">
+        <div class="section-head">
+          <div>
+            <h2>Configuração</h2>
+            <p class="muted">Vale para todos os computadores que abrirem o EtiquetaJá.</p>
+          </div>
+        </div>
+        <form id="config-form" class="panel">
+          <label>Nome da empresa
+            <input id="cfg-empresa" />
+          </label>
+          <div class="row">
+            <label>Largura padrão (mm)
+              <input id="cfg-largura" type="number" min="15" max="200" />
+            </label>
+            <label>Altura padrão (mm)
+              <input id="cfg-altura" type="number" min="10" max="200" />
+            </label>
+          </div>
+          <p class="hint">Tamanhos comuns: 40×25, 50×30, 60×40, 100×50 e 100×70 mm.</p>
+          <button type="submit">Salvar configuração</button>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <div id="print-root" class="print-root"></div>
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/jsbarcode.min.js"></script>
+  <script src="/qrcode.min.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
