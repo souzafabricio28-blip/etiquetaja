@@ -2,6 +2,7 @@ const $ = (id) => document.getElementById(id);
 
 let produtos = [];
 let modo = "catalogo";
+let token = sessionStorage.getItem("etiquetaja-token") || "";
 let contato = {
   telefone1: "+5511979974715",
   telefone2: "+5511987416900",
@@ -71,13 +72,18 @@ function escapar(texto) {
 
 function medidasEtiqueta(item) {
   const lado = Math.min(item.larguraMm, item.alturaMm);
+  let medidas;
   if (lado <= 30) {
-    return { qr: 11, barra: 22, fonte: 9, nome: 10 };
+    medidas = { qr: 11, barra: 22, fonte: 9, nome: 10 };
+  } else if (lado <= 50) {
+    medidas = { qr: 14, barra: 28, fonte: 10, nome: 12 };
+  } else {
+    medidas = { qr: 28, barra: 48, fonte: 14, nome: 18 };
   }
-  if (lado <= 50) {
-    return { qr: 14, barra: 28, fonte: 10, nome: 12 };
-  }
-  return { qr: 28, barra: 48, fonte: 14, nome: 18 };
+  const tamanhoNome = String(item.nome || "").length;
+  if (tamanhoNome > 42) medidas.nome = Math.max(8, medidas.nome - 2);
+  if (tamanhoNome > 60) medidas.nome = Math.max(7, medidas.nome - 2);
+  return medidas;
 }
 
 function codigoBarras(valor, medidas) {
@@ -136,9 +142,10 @@ function qrCodeHtml() {
 function etiquetaHtml(item) {
   const nome = item.nome || "Produto";
   const medidas = medidasEtiqueta(item);
+  const nomeLongo = nome.length > 42 ? " nome-longo" : "";
   return `
     <div class="etiqueta ${item.direcao}${item.larguraMm < 45 ? " estreita" : ""}" style="width:${item.larguraMm}mm;height:${item.alturaMm}mm;--qr:${medidas.qr}mm;--nome:${medidas.nome}px">
-      <div class="nome">${escapar(nome)}</div>
+      <div class="nome${nomeLongo}">${escapar(nome)}</div>
       ${item.extra ? `<div class="extra">${escapar(item.extra)}</div>` : ""}
       <div class="rodape">
         <div class="barras">${codigoBarras(item.codigo, medidas)}</div>
@@ -166,11 +173,12 @@ function definirModo(novoModo) {
     $("catalogo").textContent = "Etiqueta avulsa: edite o nome, o código e o texto extra.";
     mostrarSugestoes([]);
   } else {
-    $("nome").placeholder = "Digite o nome ou o código";
+    $("nome").placeholder = "Digite o nome, o código ou bipe o leitor";
     $("catalogo").textContent = produtos.length
       ? `${produtos.length} tintas carregadas do banco SQL. Depois de escolher, você pode editar.`
       : "Carregando tintas...";
   }
+  salvarPreferencias();
   $("nome").focus();
 }
 
@@ -183,8 +191,53 @@ function atualizarDicaImpressora() {
     `Na impressão, escolha a ${nomeImpressora($("impressora").value)} e use tamanho real.`;
 }
 
-async function imprimir() {
-  const item = dados();
+function salvarPreferencias() {
+  localStorage.setItem(
+    "etiquetaja-prefs",
+    JSON.stringify({
+      impressora: $("impressora").value,
+      tamanho: $("tamanho").value,
+      direcao: $("direcao").value,
+      qtd: $("qtd").value,
+      modo,
+    })
+  );
+}
+
+function carregarPreferencias() {
+  try {
+    const prefs = JSON.parse(localStorage.getItem("etiquetaja-prefs") || "{}");
+    if (prefs.impressora) $("impressora").value = prefs.impressora;
+    if (prefs.tamanho) $("tamanho").value = prefs.tamanho;
+    if (prefs.direcao) $("direcao").value = prefs.direcao;
+    if (prefs.qtd) $("qtd").value = prefs.qtd;
+    if (prefs.modo) modo = prefs.modo;
+  } catch (_erro) {
+    // Mantém o padrão se a preferência estiver inválida.
+  }
+}
+
+function cabecalhos(extra) {
+  return {
+    Authorization: `Bearer ${token}`,
+    ...(extra || {}),
+  };
+}
+
+async function api(url, opcoes) {
+  const resposta = await fetch(url, {
+    ...(opcoes || {}),
+    headers: cabecalhos((opcoes && opcoes.headers) || {}),
+  });
+  if (resposta.status === 401) {
+    sair();
+    throw new Error("Sessão expirada");
+  }
+  return resposta;
+}
+
+async function imprimir(itemPronto) {
+  const item = itemPronto || dados();
   if (!item.nome && !item.codigo) {
     $("nome").focus();
     return;
@@ -203,18 +256,21 @@ async function imprimir() {
   estilo.textContent = `@page { size: ${item.larguraMm}mm ${item.alturaMm}mm; margin: 0; }`;
 
   try {
-    await fetch("/api/impressoes", {
+    await api("/api/impressoes", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        nome: item.extra ? `${item.nome} | ${item.extra}` : item.nome,
+        nome: item.nome,
         codigo: item.codigo,
+        extra: item.extra,
         quantidade: item.qtd,
         impressora: item.impressora,
         larguraMm: item.larguraMm,
         alturaMm: item.alturaMm,
+        direcao: item.direcao,
       }),
     });
+    await carregarHistorico();
   } catch (_erro) {
     // A impressão segue mesmo se o histórico SQL falhar.
   }
@@ -250,6 +306,16 @@ function escolherProduto(produto) {
   atualizarPrevia();
 }
 
+function buscarProdutoPorCodigo(valor) {
+  const codigo = String(valor || "").trim().toLowerCase();
+  if (!codigo) return null;
+  return (
+    produtos.find((p) => String(p.ean || "").toLowerCase() === codigo) ||
+    produtos.find((p) => String(p.codigo || "").toLowerCase() === codigo) ||
+    null
+  );
+}
+
 function buscarProdutos(termo) {
   if (modo !== "catalogo") {
     mostrarSugestoes([]);
@@ -267,20 +333,159 @@ function buscarProdutos(termo) {
 }
 
 async function carregarProdutos() {
+  const [respostaProdutos, respostaContato] = await Promise.all([
+    api("/api/produtos"),
+    api("/api/contato"),
+  ]);
+  produtos = await respostaProdutos.json();
+  if (respostaContato.ok) contato = await respostaContato.json();
+  definirModo(modo);
+  atualizarPrevia();
+}
+
+async function carregarHistorico() {
   try {
-    const [respostaProdutos, respostaContato] = await Promise.all([
-      fetch("/api/produtos"),
-      fetch("/api/contato"),
-    ]);
-    produtos = await respostaProdutos.json();
-    if (respostaContato.ok) contato = await respostaContato.json();
-    definirModo(modo);
-    atualizarPrevia();
+    const resposta = await api("/api/impressoes");
+    const lista = await resposta.json();
+    if (!lista.length) {
+      $("historico").innerHTML = `<p class="dica">Nenhuma impressão ainda.</p>`;
+      return;
+    }
+    $("historico").innerHTML = lista
+      .map(
+        (item, i) => `<button type="button" class="historico-item" data-idx="${i}">
+          <strong>${escapar(item.nome || "Etiqueta")}</strong>
+          <small>${escapar(item.codigo || "")} · ${item.quantidade || 1} un · ${escapar(item.criado_em || "")}</small>
+        </button>`
+      )
+      .join("");
+    $("historico").querySelectorAll("button").forEach((btn) => {
+      btn.addEventListener("click", () => reimprimir(lista[Number(btn.dataset.idx)]));
+    });
   } catch (_erro) {
-    $("catalogo").textContent = "Não foi possível carregar as tintas do banco SQL.";
+    $("historico").innerHTML = `<p class="dica">Não foi possível carregar o histórico.</p>`;
   }
 }
 
+function tamanhoDeMedidas(largura, altura) {
+  const a = Number(largura || 50);
+  const b = Number(altura || 30);
+  const chave = `${Math.max(a, b)}x${Math.min(a, b)}`;
+  const existe = Array.from($("tamanho").options).some((opcao) => opcao.value === chave);
+  return existe ? chave : "50x30";
+}
+
+function reimprimir(item) {
+  $("nome").value = maiuscula(item.nome || "");
+  $("codigo").value = maiuscula(item.codigo || "");
+  $("extra").value = maiuscula(item.extra || "");
+  $("qtd").value = item.quantidade || 1;
+  $("impressora").value = item.impressora === "elgin" ? "elgin" : "zebra";
+  $("direcao").value = item.direcao === "vertical" ? "vertical" : "horizontal";
+  $("tamanho").value = tamanhoDeMedidas(item.largura_mm, item.altura_mm);
+  atualizarRotulosTamanho();
+  atualizarDicaImpressora();
+  atualizarPrevia();
+  imprimir({
+    nome: maiuscula(item.nome || ""),
+    codigo: maiuscula(item.codigo || ""),
+    extra: maiuscula(item.extra || ""),
+    qtd: Math.max(1, Number(item.quantidade || 1)),
+    impressora: item.impressora === "elgin" ? "elgin" : "zebra",
+    larguraMm: Number(item.largura_mm || 50),
+    alturaMm: Number(item.altura_mm || 30),
+    direcao: item.direcao === "vertical" ? "vertical" : "horizontal",
+  });
+}
+
+async function acordarSistema() {
+  $("status-sistema").textContent = "Abrindo o sistema...";
+  for (let i = 0; i < 20; i += 1) {
+    try {
+      const resposta = await fetch("/api/health", { cache: "no-store" });
+      if (resposta.ok) {
+        $("status-sistema").textContent = "Digite a senha para entrar.";
+        return true;
+      }
+    } catch (_erro) {
+      // O Render gratuito pode estar acordando.
+    }
+    $("status-sistema").textContent = "O servidor está acordando. Aguarde...";
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+  }
+  $("status-sistema").textContent = "Não foi possível abrir o sistema agora.";
+  return false;
+}
+
+function mostrarLogin() {
+  $("login").classList.remove("hidden");
+  $("app").classList.add("hidden");
+  $("senha").focus();
+}
+
+function mostrarApp() {
+  $("login").classList.add("hidden");
+  $("app").classList.remove("hidden");
+}
+
+function sair() {
+  token = "";
+  sessionStorage.removeItem("etiquetaja-token");
+  mostrarLogin();
+}
+
+async function entrar(evento) {
+  evento.preventDefault();
+  $("login-erro").classList.add("hidden");
+  try {
+    const resposta = await fetch("/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pin: $("senha").value.trim() }),
+    });
+    const dadosLogin = await resposta.json();
+    if (!resposta.ok) {
+      $("login-erro").classList.remove("hidden");
+      $("senha").focus();
+      return;
+    }
+    token = dadosLogin.token;
+    sessionStorage.setItem("etiquetaja-token", token);
+    mostrarApp();
+    carregarPreferencias();
+    atualizarRotulosTamanho();
+    atualizarDicaImpressora();
+    await carregarProdutos();
+    await carregarHistorico();
+  } catch (_erro) {
+    $("status-sistema").textContent = "O servidor está acordando. Aguarde...";
+    await acordarSistema();
+  }
+}
+
+async function atualizarCatalogo(arquivo) {
+  if (!arquivo) return;
+  $("catalogo-status").textContent = "Atualizando catálogo...";
+  const texto = await arquivo.text();
+  try {
+    const resposta = await api("/api/catalogo", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ texto }),
+    });
+    const resultado = await resposta.json();
+    if (!resposta.ok) {
+      $("catalogo-status").textContent = resultado.error || "Não foi possível atualizar o catálogo.";
+      return;
+    }
+    await carregarProdutos();
+    $("catalogo-status").textContent = `${resultado.tintas} tintas atualizadas.`;
+  } catch (_erro) {
+    $("catalogo-status").textContent = "Não foi possível atualizar o catálogo.";
+  }
+}
+
+$("form-login").addEventListener("submit", entrar);
 $("form").addEventListener("input", (event) => {
   if (["nome", "codigo", "extra"].includes(event.target.id)) {
     aplicarMaiuscula(event.target);
@@ -291,14 +496,17 @@ $("form").addEventListener("input", (event) => {
 $("form").addEventListener("change", () => {
   atualizarRotulosTamanho();
   atualizarDicaImpressora();
+  salvarPreferencias();
   atualizarPrevia();
 });
 $("direcao").addEventListener("change", () => {
   atualizarRotulosTamanho();
+  salvarPreferencias();
   atualizarPrevia();
 });
 $("tamanho").addEventListener("change", () => {
   atualizarRotulosTamanho();
+  salvarPreferencias();
   atualizarPrevia();
 });
 $("modo-catalogo").addEventListener("click", () => definirModo("catalogo"));
@@ -308,22 +516,46 @@ $("form").addEventListener("submit", (event) => {
   imprimir();
 });
 $("limpar").addEventListener("click", () => {
-  $("form").reset();
-  $("qtd").value = 1;
-  $("tamanho").value = "50x30";
-  $("direcao").value = "horizontal";
-  $("impressora").value = "zebra";
+  $("nome").value = "";
+  $("codigo").value = "";
+  $("extra").value = "";
   mostrarSugestoes([]);
   definirModo(modo);
-  atualizarRotulosTamanho();
-  atualizarDicaImpressora();
   atualizarPrevia();
   $("nome").focus();
 });
+$("arquivo-catalogo").addEventListener("change", (event) => {
+  atualizarCatalogo(event.target.files[0]);
+  event.target.value = "";
+});
+$("codigo").addEventListener("keydown", (event) => {
+  if (event.key !== "Enter") return;
+  event.preventDefault();
+  const produto = buscarProdutoPorCodigo($("codigo").value);
+  if (produto) escolherProduto(produto);
+});
+$("nome").addEventListener("keydown", (event) => {
+  if (event.key !== "Enter") return;
+  const produto = buscarProdutoPorCodigo($("nome").value);
+  if (!produto) return;
+  event.preventDefault();
+  escolherProduto(produto);
+});
 
-atualizarRotulosTamanho();
-atualizarDicaImpressora();
-definirModo("catalogo");
-atualizarPrevia();
-carregarProdutos();
-$("nome").focus();
+carregarPreferencias();
+acordarSistema().then(async (ok) => {
+  if (!ok) return;
+  if (!token) {
+    mostrarLogin();
+    return;
+  }
+  try {
+    mostrarApp();
+    atualizarRotulosTamanho();
+    atualizarDicaImpressora();
+    await carregarProdutos();
+    await carregarHistorico();
+  } catch (_erro) {
+    mostrarLogin();
+  }
+});

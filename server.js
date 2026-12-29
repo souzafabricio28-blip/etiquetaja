@@ -15,7 +15,7 @@ function loadEnv() {
     if (idx === -1) continue;
     const key = trimmed.slice(0, idx).trim();
     const value = trimmed.slice(idx + 1).trim();
-    if (!process.env[key]) process.env[key] = value;
+    process.env[key] = value;
   }
 }
 
@@ -72,7 +72,10 @@ function serveStatic(req, res, pathname) {
       return;
     }
     const ext = path.extname(filePath).toLowerCase();
-    send(res, 200, data, { "Content-Type": MIME[ext] || "application/octet-stream" });
+    send(res, 200, data, {
+      "Content-Type": MIME[ext] || "application/octet-stream",
+      "Cache-Control": "no-store",
+    });
   });
 }
 

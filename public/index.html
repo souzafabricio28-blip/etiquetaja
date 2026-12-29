@@ -7,7 +7,19 @@
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <main class="tela">
+  <section id="login" class="login">
+    <form id="form-login" class="caixa login-caixa">
+      <h1>EtiquetaJá</h1>
+      <p class="dica" id="status-sistema">Abrindo o sistema...</p>
+      <label>Senha
+        <input id="senha" type="password" placeholder="Digite a senha" autocomplete="current-password" />
+      </label>
+      <button type="submit">Entrar</button>
+      <p id="login-erro" class="erro hidden">Senha incorreta.</p>
+    </form>
+  </section>
+
+  <main id="app" class="tela hidden">
     <header>
       <h1>EtiquetaJá</h1>
       <p>Busque a tinta ou monte uma etiqueta avulsa, confira e imprima.</p>
@@ -27,7 +39,7 @@
         <p id="catalogo" class="dica">Carregando tintas...</p>
 
         <label>Código de barras
-          <input id="codigo" placeholder="Pode editar ou deixar em branco" autocapitalize="characters" />
+          <input id="codigo" placeholder="Bipe o código ou digite" autocapitalize="characters" />
         </label>
 
         <label>Texto extra
@@ -70,6 +82,12 @@
           <button type="button" id="limpar" class="secundario">Limpar</button>
         </div>
         <p class="dica" id="dica-impressora">Na impressão, escolha a Zebra ZD220 e use tamanho real.</p>
+
+        <label>Atualizar catálogo
+          <input id="arquivo-catalogo" type="file" accept=".csv,.json,.txt" />
+        </label>
+        <p class="dica">Envie a planilha em CSV ou JSON com código, nome e EAN. O sistema fica só com as tintas.</p>
+        <p id="catalogo-status" class="dica"></p>
       </form>
 
       <div class="caixa previa-caixa">
@@ -77,6 +95,8 @@
         <div id="previa-wrap" class="previa-wrap">
           <div id="previa" class="etiqueta"></div>
         </div>
+        <p class="previa-titulo">Últimas impressões</p>
+        <div id="historico" class="historico"></div>
       </div>
     </section>
   </main>

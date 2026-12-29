@@ -8,11 +8,14 @@ Os dados ficam no banco SQL. No computador, o arquivo é `data/etiquetaja.db`. N
 
 1. Dê dois cliques em `start.bat`
 2. Abra `http://localhost:3780`
-3. Busque a tinta ou escolha **Avulsa**, edite o texto, confira a prévia e clique em **Imprimir**
+3. Entre com a senha
+4. Busque a tinta ou escolha **Avulsa**, edite o texto, confira a prévia e clique em **Imprimir**
 
 ## Como usar no Render
 
-O serviço web no Render sobe com `node server.js` e usa a porta `PORT` da hospedagem. Abra o endereço `onrender.com` do serviço, busque a tinta e imprima. A impressão continua saindo na impressora do computador que abriu a página.
+Abra o endereço `onrender.com` do serviço, entre com a senha, busque a tinta e imprima. A impressão continua saindo na impressora do computador que abriu a página.
+
+No plano gratuito, a primeira abertura depois de um tempo parado pode levar cerca de um minuto. A tela avisa quando o servidor está acordando.
 
 A etiqueta sai com o nome, o código de barras e um QR code com os telefones `+55 11 97997-4715` e `+55 11 98741-6900`.
 
@@ -25,3 +28,9 @@ A direção da etiqueta pode ser horizontal ou vertical.
 Também dá para fazer etiqueta avulsa: escolha **Avulsa**, digite o nome, o código e um texto extra, e edite o que precisar antes de imprimir.
 
 Ao digitar, as letras ficam sempre maiúsculas.
+
+O sistema lembra a última impressora, o tamanho, a direção e a quantidade. As últimas impressões ficam no histórico para reimprimir.
+
+No catálogo, o leitor de código de barras preenche a tinta ao bipar o EAN ou o código.
+
+Para atualizar o catálogo, envie um CSV ou JSON na tela, ou rode `python scripts/atualizar-catalogo.py` com a planilha nova.
