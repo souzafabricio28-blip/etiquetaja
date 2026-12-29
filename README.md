@@ -1,29 +1,23 @@
 # EtiquetaJá
 
-Sistema simples para criar e imprimir etiquetas. Funciona neste computador e na nuvem, para abrir de outros PCs.
+Sistema simples para criar e imprimir etiquetas de tintas.
 
-## O que faz
+Os dados ficam no banco SQL. No computador, o arquivo é `data/etiquetaja.db`. Na primeira execução, o catálogo de tintas é carregado de `data/tintas.json`.
 
-- Cria etiquetas com nome, código, preço, código de barras e QR Code
-- Mostra a prévia no tamanho real
-- Imprime em qualquer impressora instalada no Windows
-- Guarda produtos, etiquetas e configuração
-- Importa produtos por CSV
-
-## Neste computador
+## Como usar neste computador
 
 1. Dê dois cliques em `start.bat`
 2. Abra `http://localhost:3780`
-3. Entre com o código de acesso
+3. Busque a tinta, confira a prévia e clique em **Imprimir**
 
-## Na nuvem
+## Como usar no Render
 
-O mesmo sistema fica publicado para os outros computadores abrirem pelo navegador. O código de acesso é o mesmo.
+O serviço web no Render sobe com `node server.js` e usa a porta `PORT` da hospedagem. Abra o endereço `onrender.com` do serviço, busque a tinta e imprima. A impressão continua saindo na impressora do computador que abriu a página.
 
-## Impressão
+A etiqueta sai com o nome, o código de barras e um QR code com os telefones `+55 11 97997-4715` e `+55 11 98741-6900`.
 
-1. Abra a etiqueta
-2. Clique em **Imprimir**
-3. Escolha a impressora de etiquetas
-4. Use tamanho real (100%) e margens zeradas
-5. O papel deve ter o mesmo tamanho da etiqueta, por exemplo 50 × 30 mm
+Na janela de impressão, escolha a Zebra ZD220 ou a Elgin L42 e use tamanho real.
+
+Tamanhos disponíveis, compatíveis com as duas impressoras de 4 polegadas: 40 × 25, 40 × 40, 50 × 30, 60 × 40, 80 × 50, 100 × 50 e 100 × 150 mm.
+
+A direção da etiqueta pode ser horizontal ou vertical.

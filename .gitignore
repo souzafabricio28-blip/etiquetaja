@@ -3,6 +3,9 @@ node_modules/
 .env.local
 data/*.json
 !data/.gitkeep
+!data/tintas.json
+data/*.db
+data/tintas-relatorio.txt
 .vercel
 .DS_Store
 npm-debug.log*

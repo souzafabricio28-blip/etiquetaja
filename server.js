@@ -108,7 +108,7 @@ const server = http.createServer(async (req, res) => {
       });
       return;
     }
-    req.url = url.pathname;
+    req.url = url.pathname + url.search;
     await handleApi(req, wrapResponse(res));
     return;
   }
