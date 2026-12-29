@@ -23,3 +23,5 @@ Tamanhos disponíveis, compatíveis com as duas impressoras de 4 polegadas: 40 �
 A direção da etiqueta pode ser horizontal ou vertical.
 
 Também dá para fazer etiqueta avulsa: escolha **Avulsa**, digite o nome, o código e um texto extra, e edite o que precisar antes de imprimir.
+
+Ao digitar, as letras ficam sempre maiúsculas.

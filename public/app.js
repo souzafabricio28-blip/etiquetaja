@@ -21,11 +21,24 @@ function tamanhoAtual() {
   return { larguraMm, alturaMm, direcao };
 }
 
+function maiuscula(texto) {
+  return String(texto || "").toLocaleUpperCase("pt-BR");
+}
+
+function aplicarMaiuscula(campo) {
+  const inicio = campo.selectionStart;
+  const fim = campo.selectionEnd;
+  const novo = maiuscula(campo.value);
+  if (campo.value === novo) return;
+  campo.value = novo;
+  if (inicio !== null && fim !== null) campo.setSelectionRange(inicio, fim);
+}
+
 function dados() {
   return {
-    nome: $("nome").value.trim(),
-    codigo: $("codigo").value.trim(),
-    extra: $("extra").value.trim(),
+    nome: maiuscula($("nome").value.trim()),
+    codigo: maiuscula($("codigo").value.trim()),
+    extra: maiuscula($("extra").value.trim()),
     qtd: Math.max(1, Number($("qtd").value || 1)),
     impressora: $("impressora").value,
     ...tamanhoAtual(),
@@ -231,8 +244,8 @@ function mostrarSugestoes(lista) {
 }
 
 function escolherProduto(produto) {
-  $("nome").value = produto.nome;
-  $("codigo").value = produto.ean || produto.codigo;
+  $("nome").value = maiuscula(produto.nome);
+  $("codigo").value = maiuscula(produto.ean || produto.codigo);
   $("sugestoes").classList.add("hidden");
   atualizarPrevia();
 }
@@ -269,6 +282,9 @@ async function carregarProdutos() {
 }
 
 $("form").addEventListener("input", (event) => {
+  if (["nome", "codigo", "extra"].includes(event.target.id)) {
+    aplicarMaiuscula(event.target);
+  }
   if (event.target.id === "nome") buscarProdutos($("nome").value);
   atualizarPrevia();
 });

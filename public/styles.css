@@ -51,6 +51,7 @@ input, select {
   background: var(--campo);
   color: var(--texto);
 }
+#nome, #codigo, #extra { text-transform: uppercase; }
 
 .linha { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .modos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
