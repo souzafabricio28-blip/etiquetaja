@@ -224,7 +224,24 @@ function ativarArrasteQr() {
   });
 }
 
+function ajustarAreaPrevia() {
+  const painel = document.querySelector(".previa-caixa");
+  const wrap = $("previa-wrap");
+  if (!painel || !wrap || $("painel-etiquetas").classList.contains("hidden")) return;
+  const topo = Math.max(painel.getBoundingClientRect().top, 12);
+  const alturaPainel = Math.max(280, window.innerHeight - topo - 12);
+  painel.style.maxHeight = `${alturaPainel}px`;
+  const titulo = painel.querySelector(".previa-titulo");
+  const dica = painel.querySelector(".dica");
+  const usado =
+    (titulo ? titulo.offsetHeight : 0) +
+    (dica ? dica.offsetHeight : 0) +
+    52;
+  wrap.style.height = `${Math.max(220, alturaPainel - usado)}px`;
+}
+
 function ajustarEscalaPrevia() {
+  ajustarAreaPrevia();
   const wrap = $("previa-wrap");
   const caixa = wrap.querySelector(".previa-escala");
   const etiqueta = wrap.querySelector(".etiqueta");
@@ -233,8 +250,11 @@ function ajustarEscalaPrevia() {
   const largura = etiqueta.offsetWidth;
   const altura = etiqueta.offsetHeight;
   if (!largura || !altura) return;
-  const maxLargura = Math.max(160, wrap.clientWidth - 40);
-  const maxAltura = Math.max(220, wrap.clientHeight - 40);
+  const estilo = getComputedStyle(wrap);
+  const padX = parseFloat(estilo.paddingLeft) + parseFloat(estilo.paddingRight);
+  const padY = parseFloat(estilo.paddingTop) + parseFloat(estilo.paddingBottom);
+  const maxLargura = Math.max(120, wrap.clientWidth - padX);
+  const maxAltura = Math.max(140, wrap.clientHeight - padY);
   const escala = Math.min(maxLargura / largura, maxAltura / altura);
   etiqueta.style.transform = `scale(${escala})`;
   caixa.style.width = `${Math.round(largura * escala)}px`;
@@ -652,6 +672,7 @@ $("nome").addEventListener("keydown", (event) => {
   escolherProduto(produto);
 });
 window.addEventListener("resize", ajustarEscalaPrevia);
+window.addEventListener("scroll", ajustarEscalaPrevia, { passive: true });
 
 carregarPreferencias();
 acordarSistema().then(async (ok) => {
