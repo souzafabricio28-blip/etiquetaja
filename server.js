@@ -3,6 +3,7 @@ const http = require("http");
 const path = require("path");
 const { URL } = require("url");
 const { handleApi } = require("./lib/api");
+const { iniciar } = require("./lib/db");
 
 function loadEnv() {
   const envPath = path.join(__dirname, ".env");
@@ -119,6 +120,13 @@ const server = http.createServer(async (req, res) => {
   serveStatic(req, res, url.pathname);
 });
 
-server.listen(PORT, "0.0.0.0", () => {
-  console.log(`EtiquetaJá rodando em http://localhost:${PORT}`);
-});
+iniciar()
+  .then(() => {
+    server.listen(PORT, "0.0.0.0", () => {
+      console.log(`EtiquetaJá rodando em http://localhost:${PORT}`);
+    });
+  })
+  .catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });

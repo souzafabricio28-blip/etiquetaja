@@ -4,6 +4,12 @@ let produtos = [];
 let modo = "catalogo";
 let token = sessionStorage.getItem("etiquetaja-token") || "";
 let qrPos = null;
+let fila = [];
+let impressoraAtual = "zebra";
+let margens = {
+  zebra: { cima: 2, baixo: 2, esquerda: 2, direita: 2 },
+  elgin: { cima: 2, baixo: 2, esquerda: 2, direita: 2 },
+};
 let contato = {
   telefone1: "+5511979974715",
   telefone2: "+5511987416900",
@@ -36,15 +42,44 @@ function aplicarMaiuscula(campo) {
   if (inicio !== null && fim !== null) campo.setSelectionRange(inicio, fim);
 }
 
-function dados() {
+function margemNumero(id) {
+  const valor = Number($(id).value);
+  if (!Number.isFinite(valor)) return 2;
+  return Math.min(10, Math.max(0, valor));
+}
+
+function margensAtuais() {
   return {
+    cima: margemNumero("margem-cima"),
+    baixo: margemNumero("margem-baixo"),
+    esquerda: margemNumero("margem-esquerda"),
+    direita: margemNumero("margem-direita"),
+  };
+}
+
+function aplicarMargensNaTela(margem) {
+  $("margem-cima").value = margem.cima;
+  $("margem-baixo").value = margem.baixo;
+  $("margem-esquerda").value = margem.esquerda;
+  $("margem-direita").value = margem.direita;
+}
+
+function guardarMargensDaImpressora() {
+  margens[$("impressora").value] = margensAtuais();
+}
+
+function dados() {
+  const item = {
     nome: maiuscula($("nome").value.trim()),
     codigo: maiuscula($("codigo").value.trim()),
     extra: maiuscula($("extra").value.trim()),
     qtd: Math.max(1, Number($("qtd").value || 1)),
     impressora: $("impressora").value,
+    margem: margensAtuais(),
     ...tamanhoAtual(),
   };
+  item.qrPos = posicaoQrAtual(item);
+  return item;
 }
 
 function atualizarRotulosTamanho() {
@@ -148,7 +183,7 @@ function limitarPosicaoQr(item, pos) {
 }
 
 function posicaoQrAtual(item) {
-  return limitarPosicaoQr(item, qrPos || posicaoQrPadrao(item));
+  return limitarPosicaoQr(item, (item && item.qrPos) || qrPos || posicaoQrPadrao(item));
 }
 
 function qrCodeHtml(item) {
@@ -167,8 +202,9 @@ function etiquetaHtml(item) {
   const nome = item.nome || "Produto";
   const medidas = medidasEtiqueta(item);
   const nomeLongo = nome.length > 42 ? " nome-longo" : "";
+  const margem = item.margem || margensAtuais();
   return `
-    <div class="etiqueta ${item.direcao}${item.larguraMm < 45 ? " estreita" : ""}" style="width:${item.larguraMm}mm;height:${item.alturaMm}mm;--qr:${medidas.qr}mm;--nome:${medidas.nome}px">
+    <div class="etiqueta ${item.direcao}${item.larguraMm < 45 ? " estreita" : ""}" style="width:${item.larguraMm}mm;height:${item.alturaMm}mm;padding:${margem.cima}mm ${margem.direita}mm ${margem.baixo}mm ${margem.esquerda}mm;--qr:${medidas.qr}mm;--nome:${medidas.nome}px">
       <div class="nome${nomeLongo}">${escapar(nome)}</div>
       ${item.extra ? `<div class="extra">${escapar(item.extra)}</div>` : ""}
       <div class="rodape">
@@ -323,6 +359,7 @@ function salvarPreferencias() {
       qtd: $("qtd").value,
       modo,
       qrPos,
+      margens,
     })
   );
 }
@@ -331,6 +368,7 @@ function carregarPreferencias() {
   try {
     const prefs = JSON.parse(localStorage.getItem("etiquetaja-prefs") || "{}");
     if (prefs.impressora) $("impressora").value = prefs.impressora;
+    impressoraAtual = $("impressora").value;
     if (prefs.tamanho) $("tamanho").value = prefs.tamanho;
     if (prefs.direcao) $("direcao").value = prefs.direcao;
     if (prefs.qtd) $("qtd").value = prefs.qtd;
@@ -338,6 +376,12 @@ function carregarPreferencias() {
     if (prefs.qrPos && Number.isFinite(prefs.qrPos.x) && Number.isFinite(prefs.qrPos.y)) {
       qrPos = { x: prefs.qrPos.x, y: prefs.qrPos.y };
     }
+    if (prefs.margens) {
+      ["zebra", "elgin"].forEach((nome) => {
+        if (prefs.margens[nome]) margens[nome] = { ...margens[nome], ...prefs.margens[nome] };
+      });
+    }
+    aplicarMargensNaTela(margens[$("impressora").value] || margens.zebra);
   } catch (_erro) {
     // Mantém o padrão se a preferência estiver inválida.
   }
@@ -362,16 +406,30 @@ async function api(url, opcoes) {
   return resposta;
 }
 
-async function imprimir(itemPronto) {
-  const item = itemPronto || dados();
-  if (!item.nome && !item.codigo) {
-    $("nome").focus();
+function confirmarImpressao(itens) {
+  const faltas = [];
+  if (itens.some((item) => !item.nome)) faltas.push("nome");
+  if (itens.some((item) => !item.codigo)) faltas.push("código de barras");
+  if (!faltas.length) return true;
+  return confirm(`Há etiqueta sem ${faltas.join(" e ")}. Deseja imprimir mesmo assim?`);
+}
+
+function paginasDaFila(itens) {
+  return itens.flatMap((item) =>
+    Array.from({ length: item.qtd }, () => `<div class="print-page">${etiquetaHtml(item)}</div>`)
+  );
+}
+
+async function imprimirItens(itens) {
+  if (!itens.length) return;
+  if (!confirmarImpressao(itens)) return;
+  const tamanhos = new Set(itens.map((item) => `${item.larguraMm}x${item.alturaMm}`));
+  if (tamanhos.size > 1) {
+    alert("Para imprimir a fila, todas as etiquetas precisam ter o mesmo tamanho.");
     return;
   }
-
-  $("print-root").innerHTML = Array.from({ length: item.qtd }, () => {
-    return `<div class="print-page">${etiquetaHtml(item)}</div>`;
-  }).join("");
+  const primeira = itens[0];
+  $("print-root").innerHTML = paginasDaFila(itens).join("");
 
   let estilo = document.getElementById("print-page-size");
   if (!estilo) {
@@ -379,21 +437,25 @@ async function imprimir(itemPronto) {
     estilo.id = "print-page-size";
     document.head.appendChild(estilo);
   }
-  estilo.textContent = `@page { size: ${item.larguraMm}mm ${item.alturaMm}mm; margin: 0; }`;
+  estilo.textContent = `@page { size: ${primeira.larguraMm}mm ${primeira.alturaMm}mm; margin: 0; }`;
 
   try {
     await api("/api/impressoes", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        nome: item.nome,
-        codigo: item.codigo,
-        extra: item.extra,
-        quantidade: item.qtd,
-        impressora: item.impressora,
-        larguraMm: item.larguraMm,
-        alturaMm: item.alturaMm,
-        direcao: item.direcao,
+        itens: itens.map((item) => ({
+          nome: item.nome,
+          codigo: item.codigo,
+          extra: item.extra,
+          quantidade: item.qtd,
+          impressora: item.impressora,
+          larguraMm: item.larguraMm,
+          alturaMm: item.alturaMm,
+          direcao: item.direcao,
+          qrPos: item.qrPos,
+          margem: item.margem,
+        })),
       }),
     });
     await carregarHistorico();
@@ -402,6 +464,48 @@ async function imprimir(itemPronto) {
   }
 
   window.print();
+}
+
+async function imprimir(itemPronto) {
+  const item = itemPronto || dados();
+  if (!item.nome && !item.codigo) {
+    $("nome").focus();
+    return;
+  }
+  await imprimirItens([item]);
+}
+
+function renderFila() {
+  if (!fila.length) {
+    $("fila").innerHTML = `<p class="dica">Nenhuma etiqueta na fila.</p>`;
+    return;
+  }
+  $("fila").innerHTML = fila
+    .map(
+      (item, i) => `<div class="historico-item">
+        <strong>${escapar(item.nome || "Etiqueta")}</strong>
+        <small>${escapar(item.codigo || "sem código")} · ${item.qtd} un</small>
+        <button type="button" class="secundario" data-idx="${i}">Tirar</button>
+      </div>`
+    )
+    .join("");
+  $("fila").querySelectorAll("button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      fila.splice(Number(btn.dataset.idx), 1);
+      renderFila();
+    });
+  });
+}
+
+function adicionarFila() {
+  const item = dados();
+  if (!item.nome && !item.codigo) {
+    $("nome").focus();
+    return;
+  }
+  if (!confirmarImpressao([item])) return;
+  fila.push(item);
+  renderFila();
 }
 
 function mostrarSugestoes(lista) {
@@ -471,10 +575,11 @@ async function carregarProdutos() {
 
 async function carregarHistorico() {
   try {
-    const resposta = await api("/api/impressoes");
+    const termo = $("busca-historico") ? $("busca-historico").value.trim() : "";
+    const resposta = await api(`/api/impressoes?q=${encodeURIComponent(termo)}`);
     const lista = await resposta.json();
     if (!lista.length) {
-      $("historico").innerHTML = `<p class="dica">Nenhuma impressão ainda.</p>`;
+      $("historico").innerHTML = `<p class="dica">Nenhuma impressão encontrada.</p>`;
       return;
     }
     $("historico").innerHTML = lista
@@ -486,7 +591,7 @@ async function carregarHistorico() {
       )
       .join("");
     $("historico").querySelectorAll("button").forEach((btn) => {
-      btn.addEventListener("click", () => reimprimir(lista[Number(btn.dataset.idx)]));
+      btn.addEventListener("click", () => abrirImpressao(lista[Number(btn.dataset.idx)]));
     });
   } catch (_erro) {
     $("historico").innerHTML = `<p class="dica">Não foi possível carregar o histórico.</p>`;
@@ -501,7 +606,7 @@ function tamanhoDeMedidas(largura, altura) {
   return existe ? chave : "50x30";
 }
 
-function reimprimir(item) {
+function abrirImpressao(item) {
   abrirAba("etiquetas");
   $("nome").value = maiuscula(item.nome || "");
   $("codigo").value = maiuscula(item.codigo || "");
@@ -510,19 +615,25 @@ function reimprimir(item) {
   $("impressora").value = item.impressora === "elgin" ? "elgin" : "zebra";
   $("direcao").value = item.direcao === "vertical" ? "vertical" : "horizontal";
   $("tamanho").value = tamanhoDeMedidas(item.largura_mm, item.altura_mm);
+  if (item.qr_x !== null && item.qr_x !== undefined && item.qr_y !== null && item.qr_y !== undefined) {
+    qrPos = { x: Number(item.qr_x), y: Number(item.qr_y) };
+  }
+  if (item.margem_cima !== null && item.margem_cima !== undefined) {
+    const margem = {
+      cima: Number(item.margem_cima),
+      baixo: Number(item.margem_baixo),
+      esquerda: Number(item.margem_esquerda),
+      direita: Number(item.margem_direita),
+    };
+    margens[$("impressora").value] = margem;
+    aplicarMargensNaTela(margem);
+  } else {
+    aplicarMargensNaTela(margens[$("impressora").value] || margens.zebra);
+  }
   atualizarRotulosTamanho();
   atualizarDicaImpressora();
+  salvarPreferencias();
   atualizarPrevia();
-  imprimir({
-    nome: maiuscula(item.nome || ""),
-    codigo: maiuscula(item.codigo || ""),
-    extra: maiuscula(item.extra || ""),
-    qtd: Math.max(1, Number(item.quantidade || 1)),
-    impressora: item.impressora === "elgin" ? "elgin" : "zebra",
-    larguraMm: Number(item.largura_mm || 50),
-    alturaMm: Number(item.altura_mm || 30),
-    direcao: item.direcao === "vertical" ? "vertical" : "horizontal",
-  });
 }
 
 async function acordarSistema() {
@@ -591,15 +702,25 @@ async function entrar(evento) {
   }
 }
 
+function lerArquivoBase64(arquivo) {
+  return new Promise((resolve, reject) => {
+    const leitor = new FileReader();
+    leitor.onload = () => resolve(String(leitor.result || "").split(",")[1] || "");
+    leitor.onerror = reject;
+    leitor.readAsDataURL(arquivo);
+  });
+}
+
 async function atualizarCatalogo(arquivo) {
   if (!arquivo) return;
   $("catalogo-status").textContent = "Atualizando catálogo...";
-  const texto = await arquivo.text();
+  const excel = /\.xlsx$/i.test(arquivo.name || "");
+  const corpo = excel ? { planilha: await lerArquivoBase64(arquivo) } : { texto: await arquivo.text() };
   try {
     const resposta = await api("/api/catalogo", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ texto }),
+      body: JSON.stringify(corpo),
     });
     const resultado = await resposta.json();
     if (!resposta.ok) {
@@ -621,7 +742,15 @@ $("form").addEventListener("input", (event) => {
   if (event.target.id === "nome") buscarProdutos($("nome").value);
   atualizarPrevia();
 });
-$("form").addEventListener("change", () => {
+$("form").addEventListener("change", (event) => {
+  if (String(event.target.id || "").startsWith("margem-")) {
+    guardarMargensDaImpressora();
+  }
+  if (event.target.id === "impressora") {
+    margens[impressoraAtual] = margensAtuais();
+    impressoraAtual = $("impressora").value;
+    aplicarMargensNaTela(margens[impressoraAtual] || margens.zebra);
+  }
   atualizarRotulosTamanho();
   atualizarDicaImpressora();
   salvarPreferencias();
@@ -644,6 +773,21 @@ $("aba-historico").addEventListener("click", () => abrirAba("historico"));
 $("form").addEventListener("submit", (event) => {
   event.preventDefault();
   imprimir();
+});
+$("adicionar-fila").addEventListener("click", adicionarFila);
+$("imprimir-fila").addEventListener("click", () => imprimirItens(fila));
+$("limpar-fila").addEventListener("click", () => {
+  fila = [];
+  renderFila();
+});
+$("sair").addEventListener("click", sair);
+$("limpar-historico").addEventListener("click", async () => {
+  if (!confirm("Apagar todo o histórico de impressões?")) return;
+  await api("/api/impressoes", { method: "DELETE" });
+  await carregarHistorico();
+});
+$("busca-historico").addEventListener("input", () => {
+  carregarHistorico();
 });
 $("limpar").addEventListener("click", () => {
   $("nome").value = "";
@@ -675,6 +819,7 @@ window.addEventListener("resize", ajustarEscalaPrevia);
 window.addEventListener("scroll", ajustarEscalaPrevia, { passive: true });
 
 carregarPreferencias();
+renderFila();
 acordarSistema().then(async (ok) => {
   if (!ok) return;
   if (!token) {

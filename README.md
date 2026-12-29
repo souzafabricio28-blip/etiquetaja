@@ -33,4 +33,12 @@ O sistema lembra a última impressora, o tamanho, a direção e a quantidade. As
 
 No catálogo, o leitor de código de barras preenche a tinta ao bipar o EAN ou o código.
 
-Para atualizar o catálogo, envie um CSV ou JSON na tela, ou rode `python scripts/atualizar-catalogo.py` com a planilha nova.
+Para atualizar o catálogo, envie a planilha do Omie em Excel, CSV ou JSON na tela, ou rode `python scripts/atualizar-catalogo.py` com a planilha nova.
+
+A posição do QR e a margem ficam salvas no histórico. Ao tocar em uma impressão antiga, a etiqueta abre para conferência e só imprime quando você clicar em **Imprimir**.
+
+Dá para montar uma fila com várias tintas e imprimir todas de uma vez, desde que tenham o mesmo tamanho.
+
+Se faltar o nome ou o código de barras, o sistema avisa antes de imprimir.
+
+No Render, o catálogo e o histórico ficam em um banco Postgres permanente.

@@ -20,9 +20,12 @@
   </section>
 
   <main id="app" class="tela hidden">
-    <header>
-      <h1>EtiquetaJá</h1>
-      <p>Busque a tinta ou monte uma etiqueta avulsa, confira e imprima.</p>
+    <header class="topo">
+      <div>
+        <h1>EtiquetaJá</h1>
+        <p>Busque a tinta ou monte uma etiqueta avulsa, confira e imprima.</p>
+      </div>
+      <button type="button" id="sair" class="secundario">Sair</button>
     </header>
 
     <div class="abas">
@@ -82,16 +85,42 @@
           <input id="qtd" type="number" min="1" max="200" value="1" />
         </label>
 
+        <div class="linha">
+          <label>Margem cima
+            <input id="margem-cima" type="number" min="0" max="10" step="0.5" value="2" />
+          </label>
+          <label>Margem baixo
+            <input id="margem-baixo" type="number" min="0" max="10" step="0.5" value="2" />
+          </label>
+        </div>
+        <div class="linha">
+          <label>Margem esquerda
+            <input id="margem-esquerda" type="number" min="0" max="10" step="0.5" value="2" />
+          </label>
+          <label>Margem direita
+            <input id="margem-direita" type="number" min="0" max="10" step="0.5" value="2" />
+          </label>
+        </div>
+        <p class="dica">Ajuste a margem se a Zebra ou a Elgin estiver cortando a etiqueta.</p>
+
         <div class="acoes">
           <button type="submit">Imprimir</button>
+          <button type="button" id="adicionar-fila" class="secundario">Adicionar à fila</button>
           <button type="button" id="limpar" class="secundario">Limpar</button>
         </div>
         <p class="dica" id="dica-impressora">Na impressão, escolha a Zebra ZD220 e use tamanho real.</p>
 
+        <p class="previa-titulo">Fila de impressão</p>
+        <div id="fila" class="historico"></div>
+        <div class="acoes">
+          <button type="button" id="imprimir-fila">Imprimir fila</button>
+          <button type="button" id="limpar-fila" class="secundario">Limpar fila</button>
+        </div>
+
         <label>Atualizar catálogo
-          <input id="arquivo-catalogo" type="file" accept=".csv,.json,.txt" />
+          <input id="arquivo-catalogo" type="file" accept=".xlsx,.csv,.json,.txt" />
         </label>
-        <p class="dica">Envie a planilha em CSV ou JSON com código, nome e EAN. O sistema fica só com as tintas.</p>
+        <p class="dica">Envie a planilha do Omie em Excel, CSV ou JSON. O sistema fica só com as tintas.</p>
         <p id="catalogo-status" class="dica"></p>
       </form>
 
@@ -106,8 +135,12 @@
 
     <section id="painel-historico" class="caixa hidden">
       <p class="previa-titulo">Últimas impressões</p>
-      <p class="dica">Toque em uma etiqueta para reimprimir.</p>
+      <label>Buscar no histórico
+        <input id="busca-historico" placeholder="Nome ou código" autocomplete="off" />
+      </label>
+      <p class="dica">Toque em uma etiqueta para conferir antes de imprimir de novo.</p>
       <div id="historico" class="historico"></div>
+      <button type="button" id="limpar-historico" class="secundario">Limpar histórico</button>
     </section>
   </main>
 

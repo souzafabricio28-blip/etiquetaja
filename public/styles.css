@@ -24,6 +24,13 @@ body {
 
 header h1 { margin: 0; font-size: 2rem; }
 header p { margin: 6px 0 16px; color: var(--suave); }
+.topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.topo button { white-space: nowrap; }
 .abas {
   display: grid;
   grid-template-columns: 1fr 1fr;
