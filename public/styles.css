@@ -53,6 +53,15 @@ input, select {
 }
 
 .linha { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.modos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+button.modo {
+  background: #2a313a;
+  color: var(--texto);
+}
+button.modo.ativo {
+  background: var(--botao);
+  color: #fff;
+}
 .acoes { display: flex; gap: 8px; }
 button {
   border: 0;
@@ -115,6 +124,7 @@ button.secundario {
   overflow: hidden;
 }
 .etiqueta .nome { font-weight: 800; font-size: var(--nome, 12px); line-height: 1.15; }
+.etiqueta .extra { font-size: 11px; line-height: 1.15; }
 .etiqueta .rodape {
   width: 100%;
   display: flex;

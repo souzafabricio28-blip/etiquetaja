@@ -1,6 +1,7 @@
 const $ = (id) => document.getElementById(id);
 
 let produtos = [];
+let modo = "catalogo";
 let contato = {
   telefone1: "+5511979974715",
   telefone2: "+5511987416900",
@@ -24,6 +25,7 @@ function dados() {
   return {
     nome: $("nome").value.trim(),
     codigo: $("codigo").value.trim(),
+    extra: $("extra").value.trim(),
     qtd: Math.max(1, Number($("qtd").value || 1)),
     impressora: $("impressora").value,
     ...tamanhoAtual(),
@@ -124,6 +126,7 @@ function etiquetaHtml(item) {
   return `
     <div class="etiqueta ${item.direcao}${item.larguraMm < 45 ? " estreita" : ""}" style="width:${item.larguraMm}mm;height:${item.alturaMm}mm;--qr:${medidas.qr}mm;--nome:${medidas.nome}px">
       <div class="nome">${escapar(nome)}</div>
+      ${item.extra ? `<div class="extra">${escapar(item.extra)}</div>` : ""}
       <div class="rodape">
         <div class="barras">${codigoBarras(item.codigo, medidas)}</div>
         ${qrCodeHtml()}
@@ -134,10 +137,28 @@ function etiquetaHtml(item) {
 
 function atualizarPrevia() {
   const item = dados();
-  $("previa-wrap").innerHTML = etiquetaHtml(item).replace(
-    `class="etiqueta ${item.direcao}${item.larguraMm < 45 ? " estreita" : ""}"`,
-    `id="previa" class="etiqueta ${item.direcao}${item.larguraMm < 45 ? " estreita" : ""}"`
-  );
+  $("previa-wrap").innerHTML = etiquetaHtml(item);
+  const etiqueta = $("previa-wrap").querySelector(".etiqueta");
+  if (etiqueta) etiqueta.id = "previa";
+  $("previa-titulo").textContent =
+    `Prévia · ${item.larguraMm} × ${item.alturaMm} mm · ${item.direcao === "vertical" ? "Vertical" : "Horizontal"}`;
+}
+
+function definirModo(novoModo) {
+  modo = novoModo;
+  $("modo-catalogo").classList.toggle("ativo", modo === "catalogo");
+  $("modo-avulsa").classList.toggle("ativo", modo === "avulsa");
+  if (modo === "avulsa") {
+    $("nome").placeholder = "Digite o nome da etiqueta";
+    $("catalogo").textContent = "Etiqueta avulsa: edite o nome, o código e o texto extra.";
+    mostrarSugestoes([]);
+  } else {
+    $("nome").placeholder = "Digite o nome ou o código";
+    $("catalogo").textContent = produtos.length
+      ? `${produtos.length} tintas carregadas do banco SQL. Depois de escolher, você pode editar.`
+      : "Carregando tintas...";
+  }
+  $("nome").focus();
 }
 
 function nomeImpressora(valor) {
@@ -173,7 +194,7 @@ async function imprimir() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        nome: item.nome,
+        nome: item.extra ? `${item.nome} | ${item.extra}` : item.nome,
         codigo: item.codigo,
         quantidade: item.qtd,
         impressora: item.impressora,
@@ -217,6 +238,10 @@ function escolherProduto(produto) {
 }
 
 function buscarProdutos(termo) {
+  if (modo !== "catalogo") {
+    mostrarSugestoes([]);
+    return;
+  }
   const q = termo.trim().toLowerCase();
   if (q.length < 2) {
     mostrarSugestoes([]);
@@ -236,7 +261,7 @@ async function carregarProdutos() {
     ]);
     produtos = await respostaProdutos.json();
     if (respostaContato.ok) contato = await respostaContato.json();
-    $("catalogo").textContent = `${produtos.length} tintas carregadas do banco SQL.`;
+    definirModo(modo);
     atualizarPrevia();
   } catch (_erro) {
     $("catalogo").textContent = "Não foi possível carregar as tintas do banco SQL.";
@@ -252,6 +277,16 @@ $("form").addEventListener("change", () => {
   atualizarDicaImpressora();
   atualizarPrevia();
 });
+$("direcao").addEventListener("change", () => {
+  atualizarRotulosTamanho();
+  atualizarPrevia();
+});
+$("tamanho").addEventListener("change", () => {
+  atualizarRotulosTamanho();
+  atualizarPrevia();
+});
+$("modo-catalogo").addEventListener("click", () => definirModo("catalogo"));
+$("modo-avulsa").addEventListener("click", () => definirModo("avulsa"));
 $("form").addEventListener("submit", (event) => {
   event.preventDefault();
   imprimir();
@@ -263,6 +298,7 @@ $("limpar").addEventListener("click", () => {
   $("direcao").value = "horizontal";
   $("impressora").value = "zebra";
   mostrarSugestoes([]);
+  definirModo(modo);
   atualizarRotulosTamanho();
   atualizarDicaImpressora();
   atualizarPrevia();
@@ -271,6 +307,7 @@ $("limpar").addEventListener("click", () => {
 
 atualizarRotulosTamanho();
 atualizarDicaImpressora();
+definirModo("catalogo");
 atualizarPrevia();
 carregarProdutos();
 $("nome").focus();

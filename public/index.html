@@ -10,11 +10,16 @@
   <main class="tela">
     <header>
       <h1>EtiquetaJá</h1>
-      <p>Busque o produto, confira e imprima.</p>
+      <p>Busque a tinta ou monte uma etiqueta avulsa, confira e imprima.</p>
     </header>
 
     <section class="grade">
       <form id="form" class="caixa">
+        <div class="modos">
+          <button type="button" id="modo-catalogo" class="modo ativo">Catálogo</button>
+          <button type="button" id="modo-avulsa" class="modo">Avulsa</button>
+        </div>
+
         <label>Nome do produto
           <input id="nome" placeholder="Digite o nome ou o código" autocomplete="off" autofocus />
         </label>
@@ -22,7 +27,11 @@
         <p id="catalogo" class="dica">Carregando tintas...</p>
 
         <label>Código de barras
-          <input id="codigo" placeholder="Preenchido ao escolher o produto" />
+          <input id="codigo" placeholder="Pode editar ou deixar em branco" />
+        </label>
+
+        <label>Texto extra
+          <input id="extra" placeholder="Opcional. Ex.: cor, lote ou observação" />
         </label>
 
         <div class="linha">
@@ -64,7 +73,7 @@
       </form>
 
       <div class="caixa previa-caixa">
-        <p class="previa-titulo">Prévia</p>
+        <p class="previa-titulo" id="previa-titulo">Prévia</p>
         <div id="previa-wrap" class="previa-wrap">
           <div id="previa" class="etiqueta"></div>
         </div>

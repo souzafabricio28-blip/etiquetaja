@@ -8,7 +8,7 @@ Os dados ficam no banco SQL. No computador, o arquivo é `data/etiquetaja.db`. N
 
 1. Dê dois cliques em `start.bat`
 2. Abra `http://localhost:3780`
-3. Busque a tinta, confira a prévia e clique em **Imprimir**
+3. Busque a tinta ou escolha **Avulsa**, edite o texto, confira a prévia e clique em **Imprimir**
 
 ## Como usar no Render
 
@@ -21,3 +21,5 @@ Na janela de impressão, escolha a Zebra ZD220 ou a Elgin L42 e use tamanho real
 Tamanhos disponíveis, compatíveis com as duas impressoras de 4 polegadas: 40 × 25, 40 × 40, 50 × 30, 60 × 40, 80 × 50, 100 × 50 e 100 × 150 mm.
 
 A direção da etiqueta pode ser horizontal ou vertical.
+
+Também dá para fazer etiqueta avulsa: escolha **Avulsa**, digite o nome, o código e um texto extra, e edite o que precisar antes de imprimir.
